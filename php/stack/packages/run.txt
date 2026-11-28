@@ -1,0 +1,3 @@
+# apk packages for every run image variant.
+bash
+curl

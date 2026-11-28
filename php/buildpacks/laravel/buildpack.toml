@@ -1,0 +1,9 @@
+api = "0.10"
+
+[buildpack]
+id = "velyr/laravel"
+version = "0.1.0"
+name = "Velyr Laravel"
+
+[[targets]]
+os = "linux"

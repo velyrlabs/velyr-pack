@@ -1,0 +1,2 @@
+# apk packages added only to the media variant (velyr-php-run-media).
+ffmpeg

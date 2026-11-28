@@ -1,0 +1,14 @@
+# PHP extensions installed in both build and run images (one per line).
+pcntl
+pdo_pgsql
+pgsql
+redis
+zip
+intl
+bcmath
+sodium
+gd
+rdkafka
+opentelemetry
+protobuf
+opcache

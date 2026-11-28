@@ -1,0 +1,23 @@
+FROM serversideup/php:8.4.28-frankenphp-alpine-v5.2.0@sha256:8920bd21b1cf9bfcf955ff18cd8edcadb9bca3ae8b2401d0dc9fafd02be0c2f7
+
+ARG ALPINE_VERSION
+# VARIANT selects packages/<VARIANT>.txt on top of packages/run.txt (e.g. media adds ffmpeg).
+ARG VARIANT=slim
+USER root
+COPY extensions.txt /tmp/velyr/
+COPY packages /tmp/velyr/packages
+# bash (packages/run.txt): the CNB launcher runs non-direct commands and profile.d scripts through bash.
+RUN test -n "$ALPINE_VERSION" && test "$(. /etc/os-release && printf %s "$VERSION_ID")" = "$ALPINE_VERSION" \
+    && docker-php-serversideup-set-id www-data 33:33 \
+    && docker-php-serversideup-set-file-permissions --owner 33:33 --service frankenphp \
+    && install-php-extensions $(sed 's/#.*//' /tmp/velyr/extensions.txt) \
+    && apk add --no-cache $(sed 's/#.*//' /tmp/velyr/packages/run.txt) \
+    && if [ -f "/tmp/velyr/packages/$VARIANT.txt" ]; then apk add --no-cache $(sed 's/#.*//' "/tmp/velyr/packages/$VARIANT.txt"); fi \
+    && rm -rf /tmp/velyr
+
+LABEL io.buildpacks.base.distro.name="alpine" \
+      io.buildpacks.base.distro.version="$ALPINE_VERSION" \
+      io.buildpacks.stack.id="velyr.alpine"
+ENV CNB_USER_ID=33 CNB_GROUP_ID=33
+HEALTHCHECK NONE
+USER 33:33

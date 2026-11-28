@@ -1,0 +1,36 @@
+[_]
+schema-version = "0.2"
+
+
+[io.buildpacks]
+exclude = [
+  ".git",
+  ".github",
+  ".vscode",
+  ".idea",
+  ".cursor",
+  ".claude",
+  ".codex",
+  ".agent",
+  "node_modules",
+  "vendor",
+  "tests",
+  "docs",
+  "examples",
+  "scripts/*.ps1",
+  "storage/logs/*",
+  "storage/framework/cache/*",
+  "storage/framework/sessions/*",
+  "storage/framework/views/*",
+  "bootstrap/cache/*.php",
+  "*.md",
+  "*.lock",
+  "!composer.lock",
+  ".env",
+  ".env.*",
+  "phpunit.xml",
+  "_ide_helper*.php",
+  ".env*",
+  ".agents",
+  ".aws",
+]

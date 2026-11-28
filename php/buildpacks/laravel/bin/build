@@ -1,0 +1,75 @@
+#!/bin/sh
+set -eu
+
+layers_dir=$1
+buildpack_dir=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+export COMPOSER_CACHE_DIR="$layers_dir/composer-cache"
+mkdir -p "$COMPOSER_CACHE_DIR"
+cat > "$layers_dir/composer-cache.toml" <<'TOML'
+[types]
+cache = true
+TOML
+
+composer install --no-dev --no-interaction --no-progress --no-scripts \
+    --optimize-autoloader --prefer-dist
+
+caddyfile=${BP_OCTANE_CADDYFILE:-docker/frankenphp/Caddyfile}
+if [ -n "${BP_OCTANE_CADDYFILE:-}" ] || [ -f "$caddyfile" ]; then
+    cp "$caddyfile" vendor/laravel/octane/src/Commands/stubs/Caddyfile
+fi
+
+mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions \
+    storage/framework/views storage/logs
+composer run-script post-autoload-dump --no-interaction
+APP_ENV=production APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+    TELESCOPE_ENABLED=true CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync \
+    DB_HOST=127.0.0.1 REDIS_HOST=127.0.0.1 php artisan route:cache --no-interaction
+rm -f bootstrap/cache/config.php
+chmod -R ug+rwX storage bootstrap/cache
+
+launch_dir="$layers_dir/runtime"
+mkdir -p "$launch_dir/exec.d" "$launch_dir/env.launch"
+cp "$buildpack_dir/bin/load-env" "$launch_dir/exec.d/load-env"
+printf '%s' off > "$launch_dir/env.launch/SSL_MODE.override"
+cat > "$layers_dir/runtime.toml" <<'TOML'
+[types]
+launch = true
+TOML
+
+# velyr.toml declares every process; without it, Octane is the default web process plus the Procfile.
+if [ -f velyr.toml ]; then
+    "$buildpack_dir/bin/velyr" launch -f velyr.toml > "$layers_dir/launch.toml"
+else
+    cat > "$layers_dir/launch.toml" <<'TOML'
+    [[processes]]
+    type = "web"
+    command = ["php", "artisan", "octane:start", "--server=frankenphp", "--host=0.0.0.0", "--port=8000", "--workers=auto"]
+    default = true
+TOML
+
+    if [ -f Procfile ]; then
+        php -r '
+            $types = ["web" => true];
+            foreach (file("Procfile", FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+                if (trim($line) === "" || str_starts_with(ltrim($line), "#")) {
+                    continue;
+                }
+                if (!preg_match("/^([a-zA-Z0-9_.-]+):[ \t]*(\S.*)$/", $line, $match)) {
+                    fwrite(STDERR, "Invalid Procfile entry\n");
+                    exit(1);
+                }
+                [, $type, $command] = $match;
+                if ($type === "web") {
+                    continue;
+                }
+                if (isset($types[$type])) {
+                    fwrite(STDERR, "Duplicate Procfile process: $type\n");
+                    exit(1);
+                }
+                $types[$type] = true;
+                printf("\n[[processes]]\ntype = \"%s\"\ncommand = [\"/bin/sh\", \"-c\", %s]\n",
+                    $type, json_encode($command, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            }
+        ' >> "$layers_dir/launch.toml"
+    fi
+fi

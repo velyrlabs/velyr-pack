@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+[ -f composer.json ] || exit 100
+php -r '
+    $manifest = json_decode(file_get_contents("composer.json"), true);
+    exit(isset($manifest["require"]["laravel/framework"]) ? 0 : 100);
+'

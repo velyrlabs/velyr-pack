@@ -1,0 +1,55 @@
+#!/bin/sh
+set -eu
+
+set --
+for file in /config/common.env /run/secrets/app_secrets; do
+    if [ -f "$file" ]; then
+        set -- "$@" "$file"
+    fi
+done
+[ "$#" -gt 0 ] || exit 0
+
+# Read literal KEY=VALUE records. Later files override earlier ones.
+LC_ALL=C awk '
+    function quote(value,    result, i, char) {
+        result = "\""
+        for (i = 1; i <= length(value); i++) {
+            char = substr(value, i, 1)
+            if (char == "\\" || char == "\"") {
+                result = result "\\" char
+            } else if (char in controls) {
+                result = result controls[char]
+            } else {
+                result = result char
+            }
+        }
+        return result "\""
+    }
+    BEGIN {
+        for (i = 1; i < 32; i++) {
+            controls[sprintf("%c", i)] = sprintf("\\u%04X", i)
+        }
+        controls[sprintf("%c", 127)] = "\\u007F"
+    }
+    {
+        sub(/\r$/, "")
+        if ($0 ~ /^[ \t]*($|#)/) {
+            next
+        }
+        separator = index($0, "=")
+        name = substr($0, 1, separator - 1)
+        if (!separator || name !~ /^[A-Za-z_][A-Za-z0-9_]*$/) {
+            printf "Invalid environment assignment in %s at line %d\n", FILENAME, FNR > "/dev/stderr"
+            invalid = 1
+            exit 1
+        }
+        values[name] = substr($0, separator + 1)
+    }
+    END {
+        if (!invalid) {
+            for (name in values) {
+                print name " = " quote(values[name])
+            }
+        }
+    }
+' "$@" >&3

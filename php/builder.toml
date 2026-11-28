@@ -1,0 +1,19 @@
+description = "velyr-php: Laravel Octane on FrankenPHP"
+
+[build]
+image = "velyr-poc/velyr-php-build"
+
+[[run.images]]
+image = "velyr-poc/velyr-php-run"
+
+[lifecycle]
+version = "0.21.30"
+
+[[buildpacks]]
+uri = "buildpacks/laravel"
+
+[[order]]
+
+[[order.group]]
+id = "velyr/laravel"
+version = "0.1.0"
