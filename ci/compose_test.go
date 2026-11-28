@@ -56,6 +56,7 @@ func TestRenderWorkerKeepsStopFirstRollout(t *testing.T) {
 	}
 	want := `  messages:
     <<: *worker-base
+    init: true
     command: ["php", "artisan", "messaging:consume", "messages"]
     deploy:
       mode: replicated

@@ -38,6 +38,9 @@ func (m *Manifest) renderService(b *strings.Builder, env Env, s Service) {
 	if extends := s.serviceExtends(env); len(extends) > 0 {
 		fmt.Fprintf(b, "    <<: %s\n", aliasList(extends))
 	}
+	// Docker's init is PID 1 and reaps orphans: without it, php (or any app) as PID 1 leaves a zombie per
+	// background child (schedule:work with runInBackground piled up ~290 per hour).
+	b.WriteString("    init: true\n")
 	switch {
 	case len(s.Command) > 0:
 		fmt.Fprintf(b, "    command: %s\n", flowList(s.Command))
