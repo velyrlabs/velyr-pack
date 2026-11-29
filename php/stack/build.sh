@@ -2,7 +2,7 @@
 # Builds the velyr-php stack (build image with the velyr CLI, slim and media run images).
 # Usage:
 #   php/stack/build.sh                               velyr-poc/* for the host arch, loaded into docker
-#   php/stack/build.sh ghcr.io/lucasbrito-wdt --push linux/amd64 + linux/arm64 images and the builder, pushed
+#   php/stack/build.sh ghcr.io/velyrlabs --push linux/amd64 + linux/arm64 images and the builder, pushed
 set -eu
 cd "$(dirname "$0")"
 prefix=${1:-velyr-poc}
@@ -33,9 +33,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp" builder.publish.toml' EXIT
 sed "s#velyr-poc/#$prefix/#" builder.toml > builder.publish.toml
 registry=${prefix%%/*}
-user=${prefix#*/}
-user=${user%%/*}
-printf '{"auths":{"%s":{"auth":"%s"}}}' "$registry" "$(printf '%s:%s' "$user" "$(gh auth token)" | base64 | tr -d '\n')" > "$tmp/config.json"
+printf '{"auths":{"%s":{"auth":"%s"}}}' "$registry" "$(printf '%s:%s' "$(gh api user --jq .login)" "$(gh auth token)" | base64 | tr -d '\n')" > "$tmp/config.json"
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/w" -w /w -v "$tmp:/cfg:ro" \
     -e DOCKER_CONFIG=/cfg -e DOCKER_API_VERSION=1.44 buildpacksio/pack:0.40.11 \
     builder create "$prefix/velyr-php-builder" --config builder.publish.toml --publish \
