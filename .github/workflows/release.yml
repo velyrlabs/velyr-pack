@@ -3,6 +3,11 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag whose images to rebuild and push (e.g. v0.1.0-alpha.1)
+        required: true
 
 permissions:
   contents: write
@@ -28,11 +33,12 @@ jobs:
       - name: Build and push the stack images and the builder
         run: php/stack/build.sh ghcr.io/velyrlabs --push
         env:
-          VELYR_TAG: ${{ github.ref_name }}
+          VELYR_TAG: ${{ inputs.tag || github.ref_name }}
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   cli:
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
