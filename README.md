@@ -12,7 +12,7 @@ manifest, `velyr.toml`, into Swarm services with a safe rollout policy.
 | ---- | ------------ |
 | [`velyr.toml`](docs/velyr-toml.md) | Declares the processes your app runs and how each environment runs them. |
 | [`velyr-pack` CLI](docs/cli.md) | Writes the Swarm services of an environment into your stack file, prints autoscaler entries and the CNB `launch.toml`. |
-| [velyr-php builder](docs/velyr-php.md) | A CNB builder for Laravel Octane on FrankenPHP (Alpine, PHP 8.4, linux/amd64 and linux/arm64). |
+| [velyr-php builder](docs/velyr-php.md) | A CNB builder for Laravel Octane on FrankenPHP (Alpine, PHP 8.3, 8.4 and 8.5, linux/amd64 and linux/arm64). |
 | [Rollout policy](docs/rollout.md) | Web processes roll out start-first behind a healthcheck; workers roll out stop-first. Every service gets an init process. |
 
 ## A quick look

@@ -1,4 +1,6 @@
-FROM serversideup/php:8.4.28-frankenphp-alpine-v5.2.0@sha256:8920bd21b1cf9bfcf955ff18cd8edcadb9bca3ae8b2401d0dc9fafd02be0c2f7
+# BASE_IMAGE: the serversideup/php FrankenPHP base of one PHP version, from php-versions.txt (set by build.sh).
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
 
 ARG ALPINE_VERSION
 # VARIANT selects packages/<VARIANT>.txt on top of packages/run.txt (e.g. media adds ffmpeg).

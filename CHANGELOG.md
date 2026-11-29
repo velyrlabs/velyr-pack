@@ -3,6 +3,14 @@
 All notable changes to velyr-pack are listed here. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, minor versions can break the manifest format.
 
+## Unreleased
+
+### Added
+
+- velyr-php for PHP 8.3, 8.4 and 8.5 on serversideup/php: images and builders tagged `<version>-php<minor>`. The
+  plain `<version>` tag stays PHP 8.4.
+- Bases pinned to the newest PHP patches of serversideup/php v5.2.2, kept current by a weekly update pull request.
+
 ## 0.1.0-alpha.2 - 2026-11-29
 
 ### Fixed

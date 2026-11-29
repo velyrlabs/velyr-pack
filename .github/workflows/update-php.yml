@@ -1,0 +1,36 @@
+name: Update PHP bases
+
+# Keeps php/stack/php-versions.txt on the newest patch of each PHP minor of the latest serversideup/php release.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: php/stack/update-php-versions.sh | tee "$RUNNER_TEMP/summary.txt"
+      - name: Open a pull request when a pin changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "Already on the newest bases."; exit 0; fi
+          branch=update-php-bases
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          git commit -qam "chore(php): update the serversideup/php bases"
+          git push -qf origin "$branch"
+          if ! gh pr view "$branch" >/dev/null 2>&1; then
+            { echo '```'; cat "$RUNNER_TEMP/summary.txt"; echo '```'; } > "$RUNNER_TEMP/body.md"
+            gh pr create --head "$branch" --title "chore(php): update the serversideup/php bases" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          # Pushes made with GITHUB_TOKEN do not trigger CI; workflow_dispatch does.
+          gh workflow run ci.yml --ref "$branch"

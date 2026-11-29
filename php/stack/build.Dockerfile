@@ -1,4 +1,6 @@
-FROM serversideup/php:8.4.28-cli-alpine-v5.2.0@sha256:091a9b4b78a3cbd4f2f5bc84d9e92d1f0b9eb7be21ca95da96c2df5e0f735772
+# BASE_IMAGE: the serversideup/php CLI base of one PHP version, from php-versions.txt (set by build.sh).
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
 
 ARG ALPINE_VERSION
 ARG TARGETARCH

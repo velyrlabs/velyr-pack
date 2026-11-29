@@ -6,13 +6,31 @@ A [Cloud Native Buildpacks](https://buildpacks.io) builder for Laravel apps serv
 | Image | Contents |
 | ----- | -------- |
 | `ghcr.io/velyrlabs/velyr-php-builder` | The builder: build image, `velyr/laravel` buildpack, lifecycle 0.21.30 |
-| `ghcr.io/velyrlabs/velyr-php-build` | Build image: PHP 8.4 CLI, Composer, the extensions below, `velyr-pack` |
+| `ghcr.io/velyrlabs/velyr-php-build` | Build image: PHP CLI, Composer, the extensions below, `velyr-pack` |
 | `ghcr.io/velyrlabs/velyr-php-run` | Default run image: FrankenPHP, the extensions below, `bash`, `curl` |
 | `ghcr.io/velyrlabs/velyr-php-run-media` | Run image plus `ffmpeg` |
 
-All images are based on [serversideup/php](https://serversideup.net/open-source/docker-php/) 8.4 on Alpine
-3.24, run as `www-data` (33:33) and are published for linux/amd64 and linux/arm64. Tags follow the
-velyr-pack release (`:v0.1.0`).
+All images are based on [serversideup/php](https://serversideup.net/open-source/docker-php/) on Alpine 3.24,
+run as `www-data` (33:33) and are published for linux/amd64 and linux/arm64.
+
+## PHP versions
+
+Every image is published for PHP 8.3, 8.4 and 8.5, the versions serversideup/php ships with FrankenPHP. The tag
+is the velyr-pack release plus the PHP version; the plain release tag is PHP 8.4:
+
+| Tag | PHP |
+| --- | --- |
+| `:v0.1.0-php8.3` | 8.3 |
+| `:v0.1.0-php8.4`, `:v0.1.0` | 8.4 |
+| `:v0.1.0-php8.5` | 8.5 |
+
+Pick the version with the builder. Its run images are the same PHP version, so build and runtime always match.
+If `composer.json` requires a PHP the image does not have, `composer install` fails the build.
+
+The base images are pinned by digest in [`php/stack/php-versions.txt`](../php/stack/php-versions.txt), always
+on the newest patch of each PHP minor from the latest serversideup/php release. A weekly workflow runs
+`php/stack/update-php-versions.sh` and opens a pull request when a newer patch or release is out; the next
+velyr-pack release publishes it.
 
 PHP extensions in both build and run images: `pcntl`, `pdo_pgsql`, `pgsql`, `redis`, `zip`, `intl`, `bcmath`,
 `sodium`, `gd`, `rdkafka`, `opentelemetry`, `protobuf`, `opcache`.
@@ -21,11 +39,12 @@ PHP extensions in both build and run images: `pcntl`, `pdo_pgsql`, `pgsql`, `red
 
 ```console
 $ pack build ghcr.io/you/shop \
-    --builder ghcr.io/velyrlabs/velyr-php-builder:<version> \
+    --builder ghcr.io/velyrlabs/velyr-php-builder:<version>-php8.4 \
     --path .
 ```
 
-For the media run image, add `--run-image ghcr.io/velyrlabs/velyr-php-run-media:<version>`.
+For the media run image, add `--run-image ghcr.io/velyrlabs/velyr-php-run-media:<version>-php8.4`, with the same
+PHP version as the builder.
 
 A [`project.toml`](../examples/laravel/project.toml) keeps `vendor`, `node_modules`, tests and local files out of
 the build context.
@@ -73,12 +92,13 @@ to `off` because TLS is expected to end at the reverse proxy.
 ## Build the images yourself
 
 ```console
-$ php/stack/build.sh                                  # velyr-poc/* for the host arch
-$ VELYR_TAG=v0.1.0 php/stack/build.sh ghcr.io/you --push   # multi-arch images and builder, pushed
+$ php/stack/build.sh                                  # velyr-poc/* for the host arch, every PHP version
+$ PHP_VERSIONS=8.5 php/stack/build.sh                 # only PHP 8.5
+$ VELYR_TAG=v0.1.0 php/stack/build.sh ghcr.io/you --push   # multi-arch images and builders, pushed
 ```
 
 Pushing logs pack in to the registry with `REGISTRY_USER` and `REGISTRY_TOKEN`, or with your `gh` CLI login
 when they are unset.
 
-The builder repository also holds `base-<version>`, a copy of the build image that the builder is created on top
+The builder repository also holds `base-<version>-php<minor>`, a copy of the build image that the builder is created on top
 of. It is not meant to be used directly.

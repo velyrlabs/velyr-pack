@@ -18,7 +18,22 @@ permissions:
   packages: write
 
 jobs:
+  versions:
+    runs-on: ubuntu-24.04
+    outputs:
+      php: ${{ steps.php.outputs.php }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: php
+        run: echo "php=$(awk '!/^#/ && NF {print $1}' php/stack/php-versions.txt | jq -Rsc 'split("\n")[:-1]')" >> "$GITHUB_OUTPUT"
+
   images:
+    needs: versions
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ${{ fromJSON(needs.versions.outputs.php) }}
+    name: images (PHP ${{ matrix.php }})
     runs-on: ubuntu-24.04
     # shortcut: arm64 builds under QEMU (PHP extensions compile slowly); move to native arm64 runners if it gets too slow.
     timeout-minutes: 120
@@ -37,11 +52,12 @@ jobs:
       - name: Build and push the stack images and the builder
         run: |
           if [ "${{ inputs.builder_only }}" = true ]; then
-            php/stack/builder.sh ghcr.io/velyrlabs
+            php/stack/builder.sh ghcr.io/velyrlabs "$PHP_VERSIONS"
           else
             php/stack/build.sh ghcr.io/velyrlabs --push
           fi
         env:
+          PHP_VERSIONS: ${{ matrix.php }}
           VELYR_TAG: ${{ inputs.tag || github.ref_name }}
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}

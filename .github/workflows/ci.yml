@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,9 +27,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # SC2016 is info level: the single-quoted strings are PHP code run by php -r.
-      - run: shellcheck --severity=warning php/buildpacks/laravel/bin/* php/stack/build.sh
+      - run: shellcheck --severity=warning php/buildpacks/laravel/bin/* php/stack/*.sh
 
   stack:
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.3", "8.4", "8.5"]   # keep in sync with php/stack/php-versions.txt (the release reads the file)
+    name: stack (PHP ${{ matrix.php }})
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -37,3 +43,5 @@ jobs:
           go-version-file: go.mod
       - name: Build the stack images for linux/amd64
         run: php/stack/build.sh velyr-ci
+        env:
+          PHP_VERSIONS: ${{ matrix.php }}

@@ -1,11 +1,13 @@
 #!/bin/sh
-# Creates and pushes the multi-arch velyr-php builder from stack images already in the registry.
-# Usage: php/stack/builder.sh <prefix>     (e.g. ghcr.io/velyrlabs)
+# Creates and pushes the multi-arch velyr-php builder of one PHP version from stack images already in the registry.
+# Usage: php/stack/builder.sh <prefix> <php-minor>     (e.g. ghcr.io/velyrlabs 8.4)
 # Env: VELYR_TAG (default latest); REGISTRY_USER/REGISTRY_TOKEN for the registry (default: the gh CLI login)
 set -eu
 cd "$(dirname "$0")/.."
-prefix=${1:?usage: builder.sh <prefix>}
-tag=${VELYR_TAG:-latest}
+prefix=${1:?usage: builder.sh <prefix> <php-minor>}
+php=${2:?usage: builder.sh <prefix> <php-minor>}
+grep -q "^$php " stack/php-versions.txt || { echo "builder.sh: PHP $php is not in php-versions.txt" >&2; exit 1; }
+tag=${VELYR_TAG:-latest}-php$php
 image="$prefix/velyr-php-builder:$tag"
 
 tmp=$(mktemp -d)
@@ -27,3 +29,6 @@ for arch in amd64 arm64; do
         builder create "$image-$arch" --config builder.publish.toml --publish --target "linux/$arch"
 done
 DOCKER_CONFIG=$tmp docker buildx imagetools create -t "$image" "$image-amd64" "$image-arm64"
+if [ "$php" = "$(awk '!/^#/ && NF {print $1; exit}' stack/php-versions.txt)" ]; then
+    DOCKER_CONFIG=$tmp docker buildx imagetools create -t "$prefix/velyr-php-builder:${VELYR_TAG:-latest}" "$image"
+fi
