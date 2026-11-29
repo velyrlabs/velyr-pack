@@ -8,6 +8,10 @@ on:
       tag:
         description: Existing release tag whose images to rebuild and push (e.g. v0.1.0-alpha.1)
         required: true
+      builder_only:
+        description: Only recreate the builder from the stack images already pushed for the tag
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,7 +35,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push the stack images and the builder
-        run: php/stack/build.sh ghcr.io/velyrlabs --push
+        run: |
+          if [ "${{ inputs.builder_only }}" = true ]; then
+            php/stack/builder.sh ghcr.io/velyrlabs
+          else
+            php/stack/build.sh ghcr.io/velyrlabs --push
+          fi
         env:
           VELYR_TAG: ${{ inputs.tag || github.ref_name }}
           REGISTRY_USER: ${{ github.actor }}
