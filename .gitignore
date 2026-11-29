@@ -1,3 +1,4 @@
 .DS_Store
 # Built by php/stack/build.sh
+php/stack/velyr-linux-*
 php/buildpacks/laravel/bin/velyr

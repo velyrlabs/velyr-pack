@@ -1,7 +1,10 @@
 FROM serversideup/php:8.4.28-cli-alpine-v5.2.0@sha256:091a9b4b78a3cbd4f2f5bc84d9e92d1f0b9eb7be21ca95da96c2df5e0f735772
 
 ARG ALPINE_VERSION
+ARG TARGETARCH
 USER root
+# The velyr CLI turns velyr.toml into launch.toml at build time (built per arch by build.sh).
+COPY velyr-linux-${TARGETARCH} /usr/local/bin/velyr
 COPY extensions.txt /tmp/velyr/
 RUN test -n "$ALPINE_VERSION" && test "$(. /etc/os-release && printf %s "$VERSION_ID")" = "$ALPINE_VERSION" \
     && docker-php-serversideup-set-id www-data 33:33 \
