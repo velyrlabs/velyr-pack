@@ -15,6 +15,10 @@ user=${REGISTRY_USER:-$(gh api user --jq .login)}
 token=${REGISTRY_TOKEN:-$(gh auth token)}
 printf '{"auths":{"%s":{"auth":"%s"}}}' "${prefix%%/*}" "$(printf '%s:%s' "$user" "$token" | base64 | tr -d '\n')" > "$tmp/config.json"
 
+# pack builds on the build image without copying its layers into the builder repository, and GHCR rejects the
+# manifest (MANIFEST_BLOB_UNKNOWN). Copying the build image there first puts every base layer in place.
+DOCKER_CONFIG=$tmp docker buildx imagetools create -t "$prefix/velyr-php-builder:base-$tag" "$prefix/velyr-php-build:$tag"
+
 # One builder per arch, then an index: a single multi-target `pack builder create --publish` fails on GHCR
 # with MANIFEST_BLOB_UNKNOWN (pack 0.40.11).
 for arch in amd64 arm64; do
