@@ -3,7 +3,7 @@
 All notable changes to velyr-pack are listed here. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, minor versions can break the manifest format.
 
-## Unreleased
+## 0.1.0-alpha.1 - 2026-11-29
 
 ### Added
 
