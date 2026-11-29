@@ -38,7 +38,7 @@ TOML
 
 # velyr.toml declares every process; without it, Octane is the default web process plus the Procfile.
 if [ -f velyr.toml ]; then
-    velyr launch -f velyr.toml > "$layers_dir/launch.toml"
+    velyr-pack launch -f velyr.toml > "$layers_dir/launch.toml"
 else
     cat > "$layers_dir/launch.toml" <<'TOML'
     [[processes]]

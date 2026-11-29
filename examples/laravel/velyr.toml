@@ -1,0 +1,28 @@
+# Processes the app runs. The image declares each one (/cnb/process/<name>); a process with
+# `health` is a web process and rolls out start-first behind its healthcheck.
+[processes.web]
+command = ["php", "artisan", "octane:start", "--server=frankenphp", "--host=0.0.0.0", "--port=8000"]
+health = { path = "/up", port = 8000, start_period = "60s" }
+
+[processes.worker]
+command = ["php", "artisan", "queue:work", "--max-time=3600"]
+grace = "60s"
+
+[processes.scheduler]
+command = ["php", "artisan", "schedule:work"]
+
+# One env per Swarm stack file. velyr-pack rewrites only the block between the
+# `# velyr:begin` and `# velyr:end` markers of stack.yml.
+[envs.production]
+file = "stack.yml"
+image = "cnb"
+service_extends = ["*app"]
+deploy_extends = ["*restart", "*placement"]
+cpus = "0.5"
+memory = "512M"
+services = [
+  { name = "web", process = "web", args = ["--workers=4"], replicas = 2, cpus = "2", memory = "1G", note = "HTTP, behind the reverse proxy" },
+  { name = "worker", process = "worker", args = ["--queue=default"], scale = { source = "list", ref = "default", min = 1, max = 4, target = 500 } },
+  { name = "worker-mail", process = "worker", args = ["--queue=mail"] },
+  { name = "scheduler", process = "scheduler", cpus = "1", memory = "1G", note = "Exactly one replica: never scale the scheduler" },
+]

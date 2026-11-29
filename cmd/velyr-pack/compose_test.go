@@ -219,3 +219,29 @@ func TestLaunchDeclaresEveryProcessWithWebAsDefault(t *testing.T) {
 		t.Fatalf("got:\n%s", b.String())
 	}
 }
+
+func TestEmptyExtendsOptsOutOfEnvDefaults(t *testing.T) {
+	body := sample + `
+[envs.bare]
+file = "stack.yml"
+service_extends = ["*worker-base"]
+deploy_extends = ["*common-placement"]
+cpus = "1"
+memory = "1G"
+services = [{ name = "solo", process = "consume", extends = [], deploy_extends = [] }]
+`
+	m, err := manifestFrom(t, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ := m.renderServices("bare")
+	if strings.Contains(out, "<<:") {
+		t.Fatalf("an empty list must drop the env aliases:\n%s", out)
+	}
+}
+
+func TestVersionCommand(t *testing.T) {
+	if err := run([]string{"version"}); err != nil {
+		t.Fatal(err)
+	}
+}

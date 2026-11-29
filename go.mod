@@ -1,4 +1,4 @@
-module velyr/ci
+module github.com/velyrlabs/velyr-pack
 
 go 1.24
 

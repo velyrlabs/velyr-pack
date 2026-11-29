@@ -15,7 +15,8 @@ RUN test -n "$ALPINE_VERSION" && test "$(. /etc/os-release && printf %s "$VERSIO
     && if [ -f "/tmp/velyr/packages/$VARIANT.txt" ]; then apk add --no-cache $(sed 's/#.*//' "/tmp/velyr/packages/$VARIANT.txt"); fi \
     && rm -rf /tmp/velyr
 
-LABEL io.buildpacks.base.distro.name="alpine" \
+LABEL org.opencontainers.image.source="https://github.com/velyrlabs/velyr-pack" \
+      io.buildpacks.base.distro.name="alpine" \
       io.buildpacks.base.distro.version="$ALPINE_VERSION" \
       io.buildpacks.stack.id="velyr.alpine"
 ENV CNB_USER_ID=33 CNB_GROUP_ID=33

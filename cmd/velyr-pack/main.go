@@ -1,8 +1,9 @@
-// Command velyr turns velyr.toml into Swarm services and Orbital entries.
+// Command velyr-pack turns velyr.toml into Swarm services and Orbital entries.
 //
-//	velyr compose [-f velyr.toml] [-check] <env>   rewrite the velyr block of the env's compose file
-//	velyr orbital [-f velyr.toml] <env>            print the env's Orbital services.yaml entries
-//	velyr launch [-f velyr.toml]                   print the CNB launch.toml processes (used by the buildpacks)
+//	velyr-pack compose [-f velyr.toml] [-check] <env>   rewrite the velyr block of the env's compose file
+//	velyr-pack orbital [-f velyr.toml] <env>            print the env's Orbital services.yaml entries
+//	velyr-pack launch [-f velyr.toml]                   print the CNB launch.toml processes (used by the buildpacks)
+//	velyr-pack version                                  print the version
 package main
 
 import (
@@ -13,11 +14,14 @@ import (
 	"path/filepath"
 )
 
-const usage = "usage: velyr compose [-f velyr.toml] [-check] <env> | velyr orbital [-f velyr.toml] <env> | velyr launch [-f velyr.toml]"
+const usage = "usage: velyr-pack compose [-f velyr.toml] [-check] <env> | velyr-pack orbital [-f velyr.toml] <env> | velyr-pack launch [-f velyr.toml] | velyr-pack version"
+
+// version is set at release time with -ldflags "-X main.version=<tag>".
+var version = "dev"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "velyr:", err)
+		fmt.Fprintln(os.Stderr, "velyr-pack:", err)
 		os.Exit(1)
 	}
 }
@@ -25,6 +29,10 @@ func main() {
 func run(args []string) error {
 	if len(args) == 0 {
 		return errors.New(usage)
+	}
+	if args[0] == "version" {
+		fmt.Println(version)
+		return nil
 	}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	manifestPath := flags.String("f", "velyr.toml", "manifest path")
@@ -78,7 +86,7 @@ func writeCompose(m *Manifest, envName, root string, check bool) error {
 		return nil
 	}
 	if check {
-		return fmt.Errorf("%s is out of date: run velyr compose %s", path, envName)
+		return fmt.Errorf("%s is out of date: run velyr-pack compose %s", path, envName)
 	}
 	return os.WriteFile(path, []byte(updated), 0o644)
 }

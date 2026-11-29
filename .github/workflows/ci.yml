@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+      - name: Example stack is up to date
+        run: go run ./cmd/velyr-pack compose -f examples/laravel/velyr.toml -check production
+
+  scripts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # SC2016 is info level: the single-quoted strings are PHP code run by php -r.
+      - run: shellcheck --severity=warning php/buildpacks/laravel/bin/* php/stack/build.sh
+
+  stack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build the stack images for linux/amd64
+        run: php/stack/build.sh velyr-ci
