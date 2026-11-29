@@ -16,13 +16,13 @@ run as `www-data` (33:33) and are published for linux/amd64 and linux/arm64.
 ## PHP versions
 
 Every image is published for PHP 8.3, 8.4 and 8.5, the versions serversideup/php ships with FrankenPHP. The tag
-is the velyr-pack release plus the PHP version; the plain release tag is PHP 8.4:
+is the velyr-pack release plus the PHP version; the plain release tag is the newest, PHP 8.5:
 
 | Tag | PHP |
 | --- | --- |
 | `:v0.1.0-php8.3` | 8.3 |
-| `:v0.1.0-php8.4`, `:v0.1.0` | 8.4 |
-| `:v0.1.0-php8.5` | 8.5 |
+| `:v0.1.0-php8.4` | 8.4 |
+| `:v0.1.0-php8.5`, `:v0.1.0` | 8.5 |
 
 Pick the version with the builder. Its run images are the same PHP version, so build and runtime always match.
 If `composer.json` requires a PHP the image does not have, `composer install` fails the build.
@@ -39,11 +39,11 @@ PHP extensions in both build and run images: `pcntl`, `pdo_pgsql`, `pgsql`, `red
 
 ```console
 $ pack build ghcr.io/you/shop \
-    --builder ghcr.io/velyrlabs/velyr-php-builder:<version>-php8.4 \
+    --builder ghcr.io/velyrlabs/velyr-php-builder:<version>-php8.5 \
     --path .
 ```
 
-For the media run image, add `--run-image ghcr.io/velyrlabs/velyr-php-run-media:<version>-php8.4`, with the same
+For the media run image, add `--run-image ghcr.io/velyrlabs/velyr-php-run-media:<version>-php8.5`, with the same
 PHP version as the builder.
 
 A [`project.toml`](../examples/laravel/project.toml) keeps `vendor`, `node_modules`, tests and local files out of

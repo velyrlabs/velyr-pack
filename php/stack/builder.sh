@@ -1,6 +1,6 @@
 #!/bin/sh
 # Creates and pushes the multi-arch velyr-php builder of one PHP version from stack images already in the registry.
-# Usage: php/stack/builder.sh <prefix> <php-minor>     (e.g. ghcr.io/velyrlabs 8.4)
+# Usage: php/stack/builder.sh <prefix> <php-minor>     (e.g. ghcr.io/velyrlabs 8.5)
 # Env: VELYR_TAG (default latest); REGISTRY_USER/REGISTRY_TOKEN for the registry (default: the gh CLI login)
 set -eu
 cd "$(dirname "$0")/.."

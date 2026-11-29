@@ -3,6 +3,13 @@
 All notable changes to velyr-pack are listed here. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, minor versions can break the manifest format.
 
+## 0.1.0-alpha.4 - 2026-11-29
+
+### Changed
+
+- The plain `<version>` tag of the velyr-php images and builder is now PHP 8.5, the newest version. Use
+  `<version>-php8.4` to stay on PHP 8.4.
+
 ## 0.1.0-alpha.3 - 2026-11-29
 
 ### Added
