@@ -79,3 +79,6 @@ $ VELYR_TAG=v0.1.0 php/stack/build.sh ghcr.io/you --push   # multi-arch images a
 
 Pushing logs pack in to the registry with `REGISTRY_USER` and `REGISTRY_TOKEN`, or with your `gh` CLI login
 when they are unset.
+
+The builder repository also holds `base-<version>`, a copy of the build image that the builder is created on top
+of. It is not meant to be used directly.

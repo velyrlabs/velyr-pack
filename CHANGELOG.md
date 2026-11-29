@@ -3,6 +3,17 @@
 All notable changes to velyr-pack are listed here. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, minor versions can break the manifest format.
 
+## 0.1.0-alpha.2 - 2026-11-29
+
+### Fixed
+
+- Release: the velyr-php builder failed to publish to GHCR with `MANIFEST_BLOB_UNKNOWN`. The builder is now created
+  per arch and joined into one multi-arch tag, after copying the build image into the builder repository.
+
+### Added
+
+- Release workflow can be run by hand for an existing tag, rebuilding everything or only the builder.
+
 ## 0.1.0-alpha.1 - 2026-11-29
 
 ### Added
