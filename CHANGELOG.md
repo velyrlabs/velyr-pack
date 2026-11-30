@@ -3,6 +3,13 @@
 All notable changes to velyr-pack are listed here. Versions follow [Semantic Versioning](https://semver.org);
 until 1.0, minor versions can break the manifest format.
 
+## Unreleased
+
+### Added
+
+- Documentation: getting started, concepts, runtime configuration, recipes, CI/CD, troubleshooting and releasing
+  guides; the velyr.toml, CLI, rollout and velyr-php references now cover defaults, formats and generated output.
+
 ## 0.1.0-alpha.4 - 2026-11-29
 
 ### Changed

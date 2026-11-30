@@ -1,4 +1,4 @@
-# velyr-pack CLI
+# CLI reference
 
 ```
 velyr-pack compose [-f velyr.toml] [-check] <env>
@@ -7,58 +7,115 @@ velyr-pack launch  [-f velyr.toml]
 velyr-pack version
 ```
 
-`-f` points to the manifest (default `velyr.toml` in the current directory). Every command validates the whole
-manifest first and exits with status 1 and a `velyr-pack: <reason>` message on error.
+| Flag | Commands | Meaning |
+| ---- | -------- | ------- |
+| `-f <path>` | `compose`, `orbital`, `launch` | Manifest to read. Default `velyr.toml` in the current directory. |
+| `-check` | `compose` | Fail instead of writing when the stack file is out of date. |
+
+Flags go **before** the environment name: `velyr-pack compose -check production`, not
+`velyr-pack compose production -check` (the second form prints the usage and exits 1).
+
+Every command except `version` loads and [validates](velyr-toml.md#validation) the whole manifest first, so an
+error in one environment fails commands for every environment.
+
+**Exit status.** `0` on success. `1` on any error, with one line on stderr: `velyr-pack: <reason>`. The
+[troubleshooting page](troubleshooting.md) lists the messages.
 
 ## compose
 
-Renders the services of `<env>` and writes them into the env's `file`, between the markers:
+```
+velyr-pack compose [-f velyr.toml] [-check] <env>
+```
+
+Renders the services of `<env>` and writes them into the env's `file`, replacing the lines from `# velyr:begin`
+to `# velyr:end`:
 
 ```yaml
 services:
   # velyr:begin
   # velyr:end
 
-  redis:            # hand-written services stay untouched
+  redis:            # outside the markers: never touched
     image: redis:7-alpine
 ```
 
-Only the lines from `# velyr:begin` to `# velyr:end` change; anchors, networks, volumes and hand-written services
-around them are kept byte for byte. The markers must be indented two spaces, at the start of a line, under
-`services:`. The file path is relative to the manifest.
+- `file` is resolved relative to the manifest, not the current directory: with `-f deploy/velyr.toml` and
+  `file = "stack.yml"`, the command writes `deploy/stack.yml`.
+- Only the block changes. Anchors, networks, volumes and hand-written services around it are kept byte for byte;
+  velyr-pack does not parse or reformat the YAML.
+- When the rendered block equals the current one, the file is not written (its modification time stays).
+- The file must already exist and contain both markers, indented two spaces at the start of a line.
 
-The command does not touch the file when nothing changed.
+With `-check`, nothing is written. The command exits 0 when the file is up to date and 1 with
+`<file> is out of date: run velyr-pack compose <env>` when it is not. Run it in CI so the generated block can
+only change through `velyr.toml`:
 
-`-check` writes nothing and fails with `<file> is out of date: run velyr-pack compose <env>` when the file differs
-from what the manifest renders. Run it in CI so nobody edits the generated block by hand.
+```console
+$ velyr-pack compose -check production
+velyr-pack: stack.yml is out of date: run velyr-pack compose production
+$ echo $?
+1
+```
 
-See [rollout policy](rollout.md) for what each generated service contains.
+To regenerate every environment:
+
+```console
+$ for env in production staging; do velyr-pack compose "$env"; done
+```
+
+See the [rollout policy](rollout.md) for what each generated service contains.
 
 ## orbital
 
-Prints one YAML list item per service that has `scale`:
+```
+velyr-pack orbital [-f velyr.toml] <env>
+```
+
+Prints one YAML list item per service of `<env>` that has `scale`, in manifest order. Services without `scale`
+are skipped, and an env without any prints nothing.
 
 ```console
 $ velyr-pack orbital production
-  - shop-worker:list:default:1:4:500
+  - shop_worker:list:default:1:4:500
+  - shop_consumer-orders:kafka:orders:2:12:1000:3
 ```
 
-The line format is described in [velyr.toml: scale](velyr-toml.md#scale). Services without `scale` are skipped.
+The line format and every field are described in [velyr.toml: scale](velyr-toml.md#scale). The two-space indent
+lets you paste the output under a key of the autoscaler's YAML config.
 
 ## launch
 
-Prints the CNB `launch.toml` for the manifest's processes, sorted by name:
-
-```toml
-[[processes]]
-  type = "web"
-  command = ["php", "artisan", "octane:start", "--port=8000"]
-  default = true
+```
+velyr-pack launch [-f velyr.toml]
 ```
 
-The velyr builders run it at build time, so you only need it to debug an image. A process is the `default` when
-it is the only one with `health`.
+Prints the [CNB `launch.toml`](https://github.com/buildpacks/spec/blob/main/buildpack.md#launchtoml-toml)
+process list for the manifest, sorted by process name:
+
+```console
+$ velyr-pack launch -f examples/laravel/velyr.toml
+[[processes]]
+  type = "scheduler"
+  command = ["php", "artisan", "schedule:work"]
+
+[[processes]]
+  type = "web"
+  command = ["php", "artisan", "octane:start", "--server=frankenphp", "--host=0.0.0.0", "--port=8000"]
+  default = true
+
+[[processes]]
+  type = "worker"
+  command = ["php", "artisan", "queue:work", "--max-time=3600"]
+```
+
+The velyr builders run this at build time, so you only need it to see what an image will declare. A process is
+`default` when it is the only one with `health`. `launch` takes no environment: it only reads `[processes]`.
 
 ## version
 
-Prints the release tag the binary was built from, or `dev`.
+```
+velyr-pack version
+```
+
+Prints the release tag the binary was built from (`v0.1.0-alpha.4`), or `dev` for a binary built with
+`go install` or `go build`.
