@@ -1,6 +1,6 @@
 # PHP versions of the velyr-php stack, all on serversideup/php (FrankenPHP variants exist from 8.3 on).
 # <minor> <CLI base for the build image> <FrankenPHP base for the run images>
 # The first line is the default: its images and builder also get the plain release tag.
-8.5 serversideup/php:8.5.13-cli-alpine-v5.2.2@sha256:6f7dcde68047dab502a3a327dbf774850c53931ce682cb10e44bd2762681629c serversideup/php:8.5.13-frankenphp-alpine-v5.2.2@sha256:49a4f31dc03dc7f83077c574e877d70626953dae123ce74fa93dbb907af2a7fe
-8.4 serversideup/php:8.4.28-cli-alpine-v5.2.2@sha256:e780c04c4178e87636ee2e584f1ebcb2e385c24b027f380aee6a3229a36120be serversideup/php:8.4.28-frankenphp-alpine-v5.2.2@sha256:5d507eb248221459956b293d6b1390cc9c0cd65576f625e589dc442d0b7dfc6d
-8.3 serversideup/php:8.3.37-cli-alpine-v5.2.2@sha256:463d45ba6addbbc81c13bf3318114db96c47dc2851d163e0f53a0b1b0946faf4 serversideup/php:8.3.37-frankenphp-alpine-v5.2.2@sha256:b733a7823c56f52f4d7c60657ef1995a810c65c777805a2d10af95c5f3c5d8d7
+8.5 serversideup/php:8.5.13-cli-alpine-v5.2.4@sha256:56c4af36149cd9653a110366070655c7bc27e4b9d513dd6424146220897ee22c serversideup/php:8.5.13-frankenphp-alpine-v5.2.4@sha256:b74e8688243c9f1c16f35c2875e2fd192232a36007235a9a6f769ceff906391c
+8.4 serversideup/php:8.4.28-cli-alpine-v5.2.4@sha256:5badc992268426e2c4ba41ab13a24397bb348d41fe269e24b744404412e41e87 serversideup/php:8.4.28-frankenphp-alpine-v5.2.4@sha256:2735211a399ca0cadf04dae71893a803439b3c0a4b92d039505497e86b2f5d5f
+8.3 serversideup/php:8.3.37-cli-alpine-v5.2.4@sha256:db1bf6c457f6a36ed38875c21a624be7f4a15addc2d649209d475de9b46d3cd1 serversideup/php:8.3.37-frankenphp-alpine-v5.2.4@sha256:6d6980ac77ed2e1046092a7ce9b1daa283d2223a9d9900d21923066681cb00b8
