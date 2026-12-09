@@ -3,7 +3,7 @@
 //	velyr-pack compose [-f velyr.toml] [-check] <env>   rewrite the velyr block of the env's compose file
 //	velyr-pack orbital [-f velyr.toml] <env>            print the env's Orbital services.yaml entries
 //	velyr-pack launch [-f velyr.toml]                   print the CNB launch.toml processes (used by the buildpacks)
-//	velyr-pack build [-C dir] [-target ./cmd/x] [-t image:tag]...  detect a Go app and build its image with BuildKit cache mounts
+//	velyr-pack build [-C dir] [-target ./cmd/x] [-t image:tag]...  detect a Go or pnpm Node app and build its image with BuildKit cache mounts
 //	velyr-pack version                                  print the version
 package main
 
@@ -15,7 +15,7 @@ import (
 	"path/filepath"
 )
 
-const usage = "usage: velyr-pack compose [-f velyr.toml] [-check] <env> | velyr-pack orbital [-f velyr.toml] <env> | velyr-pack launch [-f velyr.toml] | velyr-pack build [-C dir] [-target ./cmd/x] [-name x] [-t image:tag]... [-ldflags \"...\"] [-no-front] [-push] [-print] [-platform linux/amd64] | velyr-pack version"
+const usage = "usage: velyr-pack compose [-f velyr.toml] [-check] <env> | velyr-pack orbital [-f velyr.toml] <env> | velyr-pack launch [-f velyr.toml] | velyr-pack build [-C dir] [-target ./cmd/x] [-name x] [-t image:tag]... [-ldflags \"...\"] [-no-front] [-build-arg KEY=VALUE]... [-env KEY=VALUE]... [-push] [-print] [-platform linux/amd64] | velyr-pack version"
 
 // version is set at release time with -ldflags "-X main.version=<tag>".
 var version = "dev"

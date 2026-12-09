@@ -17,6 +17,9 @@ type buildOptions struct {
 	Name    string
 	Ldflags string
 	NoFront bool
+	// BuildArgs and Env are KEY=VALUE pairs, Node only.
+	BuildArgs []string
+	Env       []string
 }
 
 // buildPlan is everything the Dockerfile needs, detected from the source tree.
@@ -58,7 +61,7 @@ func detectBuild(fsys fs.FS, opts buildOptions) (*buildPlan, error) {
 		if exists(fsys, "composer.json") {
 			return nil, errors.New("PHP apps build with the velyr-php builder: pack build ... (see docs/velyr-php.md)")
 		}
-		return nil, errors.New("nothing to build: looked for go.mod (Go) and composer.json (PHP) in the project root")
+		return nil, errors.New("nothing to build: looked for go.mod (Go), composer.json (PHP) and package.json + pnpm-lock.yaml (Node) in the project root")
 	}
 	plan := &buildPlan{Ldflags: pick(opts.Ldflags, "-s -w"), NoFront: opts.NoFront, HasGoSum: exists(fsys, "go.sum")}
 	if plan.GoVersion = goVersion(string(gomod)); plan.GoVersion == "" {

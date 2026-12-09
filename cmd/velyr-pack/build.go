@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-const buildUsage = "usage: velyr-pack build [-C dir] [-target ./cmd/x] [-name x] [-t image:tag]... [-ldflags \"...\"] [-no-front] [-push] [-print] [-platform linux/amd64]"
+const buildUsage = "usage: velyr-pack build [-C dir] [-target ./cmd/x] [-name x] [-t image:tag]... [-ldflags \"...\"] [-no-front] [-build-arg KEY=VALUE]... [-env KEY=VALUE]... [-push] [-print] [-platform linux/amd64]"
 
 // stringList is a repeatable string flag.
 type stringList []string
@@ -25,10 +25,13 @@ func runBuild(args []string, stdout io.Writer) error {
 	var tags stringList
 	dir := flags.String("C", ".", "project directory")
 	opts := buildOptions{}
-	flags.StringVar(&opts.Target, "target", "", "Go package to build (default: detected)")
+	flags.StringVar(&opts.Target, "target", "", "Go package (default: detected) or Node workspace package dir (default: .)")
 	flags.StringVar(&opts.Name, "name", "", "binary and process name (default: from the target)")
 	flags.StringVar(&opts.Ldflags, "ldflags", "", "go build -ldflags (default: -s -w)")
 	flags.BoolVar(&opts.NoFront, "no-front", false, "skip the embedded JS front and embed an empty dist")
+	var buildArgs, env stringList
+	flags.Var(&buildArgs, "build-arg", "Node: build-time KEY=VALUE, e.g. NEXT_PUBLIC_* (repeatable)")
+	flags.Var(&env, "env", "Node: runtime ENV KEY=VALUE (repeatable)")
 	flags.Var(&tags, "t", "image tag (repeatable)")
 	push := flags.Bool("push", false, "push the image instead of loading it into the local daemon")
 	printOnly := flags.Bool("print", false, "print the generated Dockerfile and .dockerignore, do not build")
@@ -40,7 +43,8 @@ func runBuild(args []string, stdout io.Writer) error {
 		return errors.New(buildUsage)
 	}
 	fsys := os.DirFS(*dir)
-	plan, err := detectBuild(fsys, opts)
+	opts.BuildArgs, opts.Env = buildArgs, env
+	plan, err := detectProject(fsys, opts)
 	if err != nil {
 		return err
 	}
@@ -61,7 +65,7 @@ func runBuild(args []string, stdout io.Writer) error {
 	if err := os.WriteFile(dockerfile+".dockerignore", []byte(plan.dockerignore(fsys)), 0o600); err != nil {
 		return err
 	}
-	cmd := exec.Command("docker", buildxArgs(dockerfile, *dir, *platform, tags, *push)...)
+	cmd := exec.Command("docker", buildxArgs(dockerfile, *dir, *platform, tags, buildArgs, *push)...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("docker buildx build: %w", err)
@@ -69,13 +73,16 @@ func runBuild(args []string, stdout io.Writer) error {
 	return nil
 }
 
-func buildxArgs(dockerfile, dir, platform string, tags []string, push bool) []string {
+func buildxArgs(dockerfile, dir, platform string, tags, buildArgs []string, push bool) []string {
 	args := []string{"buildx", "build", "-f", dockerfile, "--progress=plain"}
 	if platform != "" {
 		args = append(args, "--platform", platform)
 	}
 	for _, t := range tags {
 		args = append(args, "-t", t)
+	}
+	for _, a := range buildArgs {
+		args = append(args, "--build-arg", a)
 	}
 	if push {
 		args = append(args, "--push")

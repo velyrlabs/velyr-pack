@@ -9,6 +9,8 @@ until 1.0, minor versions can break the manifest format.
 
 - `velyr-pack build`: detects a Go app (and a JS front embedded with `//go:embed`) and builds it with BuildKit cache
   mounts into a distroless image that also exposes the binary at `/cnb/process/<name>`.
+- `velyr-pack build` detects Node apps in a pnpm workspace (Next.js standalone, or a `start` script, installing only the
+  Chromium headless shell when the package uses Playwright, and only the target's workspace dependencies). New repeatable flags `-build-arg KEY=VALUE` and `-env KEY=VALUE`, Node only.
 - Documentation: getting started, concepts, runtime configuration, recipes, CI/CD, troubleshooting and releasing
   guides; the velyr.toml, CLI, rollout and velyr-php references now cover defaults, formats and generated output.
 

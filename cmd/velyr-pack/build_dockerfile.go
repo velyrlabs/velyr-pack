@@ -98,6 +98,11 @@ func (p *buildPlan) dockerignore(fsys fs.FS) string {
 	for _, f := range p.Fronts {
 		lines = append(lines, path.Join(f.Dir, "dist"))
 	}
+	return withOwnIgnore(fsys, lines)
+}
+
+// withOwnIgnore renders lines, followed by the repo's own .dockerignore, if any.
+func withOwnIgnore(fsys fs.FS, lines []string) string {
 	out := strings.Join(lines, "\n") + "\n"
 	if own, err := fs.ReadFile(fsys, ".dockerignore"); err == nil {
 		out += "\n" + strings.TrimRight(string(own), "\n") + "\n"

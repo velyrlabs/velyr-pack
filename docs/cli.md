@@ -115,10 +115,10 @@ The velyr builders run this at build time, so you only need it to see what an im
 ## build
 
 ```
-velyr-pack build [-C dir] [-target ./cmd/x] [-name x] [-t image:tag]... [-ldflags "..."] [-no-front] [-push] [-print] [-platform linux/amd64]
+velyr-pack build [-C dir] [-target ./cmd/x] [-name x] [-t image:tag]... [-ldflags "..."] [-no-front] [-build-arg KEY=VALUE]... [-env KEY=VALUE]... [-push] [-print] [-platform linux/amd64]
 ```
 
-Detects a Go app, generates a multi-stage Dockerfile and builds it with `docker buildx build`. The Go build
+Detects a Go app or a pnpm Node app, generates a multi-stage Dockerfile and builds it with `docker buildx build`. The Go build
 cache, the Go module cache and the JS package manager cache are BuildKit cache mounts, so they stay in the
 host BuildKit between builds and an incremental build takes seconds instead of the minutes a `pack build`
 spends restoring and exporting cache layers. `build` does not read `velyr.toml`.
@@ -126,11 +126,13 @@ spends restoring and exporting cache layers. `build` does not read `velyr.toml`.
 | Flag | Meaning |
 | ---- | ------- |
 | `-C <dir>` | Project directory. Default `.`. |
-| `-target <pkg>` | Package to build, like `./cmd/controller`. Default: the only `cmd/*` directory with Go files, else `.` when the root is `package main`. With several commands the error lists them. |
+| `-target <pkg>` | Go: package to build, like `./cmd/controller`. Node: workspace package directory, like `apps/ui` (default `.`). Default: the only `cmd/*` directory with Go files, else `.` when the root is `package main`. With several commands the error lists them. |
 | `-name <name>` | Binary and process name. Default: the base of the target (the module's last element for `.`). |
 | `-t <image:tag>` | Image tag. Repeatable; at least one is required unless `-print`. |
 | `-ldflags <flags>` | Passed to `go build -ldflags`. Default `-s -w`. |
 | `-no-front` | Skip the embedded JS front and create an empty `<dir>/dist/.keep` so `//go:embed all:dist` still compiles. |
+| `-build-arg KEY=VALUE` | Node only. Passed to `buildx --build-arg` and exported as `ENV` in the build stage, for values baked at build time such as `NEXT_PUBLIC_*`. Repeatable. |
+| `-env KEY=VALUE` | Node only. `ENV` in the runtime stage. Repeatable. |
 | `-push` | Push the image. Without it the image is loaded into the local Docker daemon. |
 | `-print` | Print the generated Dockerfile and `.dockerignore` to stdout and do not run Docker. |
 | `-platform <p>` | Target platform. The Go and JS stages run on the build host and cross-compile. |
@@ -143,17 +145,29 @@ spends restoring and exporting cache layers. `build` does not read `velyr.toml`.
   embedded by a `//go:embed` directive, is built first and its `dist/` copied in before `go build`. The package
   manager comes from the lockfile: `bun.lock`/`bun.lockb` (bun), `pnpm-lock.yaml` (pnpm), `yarn.lock` (yarn),
   `package-lock.json` (`npm ci`), none (`npm install`). Dependencies install with a frozen lockfile when there is one.
+- `package.json` and `pnpm-lock.yaml` at the root, without `go.mod` or `composer.json`: Node (pnpm only; a `package.json` without
+  `pnpm-lock.yaml` is an error). `-target` picks the workspace package, and `-name`, `-ldflags` and `-no-front` are ignored.
+  If its `package.json` depends on `next` and its `next.config.{ts,js,mjs}` mentions `standalone`, it is a Next.js
+  standalone app. Otherwise it needs a `start` script, run as is after the package `build` script, if any.
 - `composer.json` without `go.mod`: error, PHP apps build with the [velyr-php builder](velyr-php.md).
 
 **Image.** `gcr.io/distroless/static-debian12`, running as `1002:1000`. The binary is at `/app/<name>` (the
 `ENTRYPOINT`) and at `/cnb/process/<name>`, so Swarm healthchecks written for buildpack images
 (`/cnb/process/<name> healthcheck`) keep working.
 
-`.dockerignore` excludes `.git`, `**/node_modules`, each front's `dist` and the SQLite files, followed by the
-project's own `.dockerignore`, if any.
+**Node image.** All stages use `/app` as the workdir, so the package runs from `/app/<target>`. Next.js: `node:22-alpine`,
+running `node server.js`; this assumes `outputFileTracingRoot` is the workspace root, so the standalone output nests at
+`<target>/server.js`. Start script: build on `node:22-bookworm-slim`, run on the same image. When the package depends on `playwright`, the first runtime layer installs curl and only the
+Chromium headless shell (the Playwright CLI at the `X.Y.Z` read from `pnpm-lock.yaml`, browsers in `/ms-playwright`).
+In a workspace with a non-root target, the install is limited to `--filter "./<target>..."` (the package and its
+workspace dependencies), so the image carries only what the target needs; there is no `pnpm fetch` step, the pnpm store is a BuildKit cache mount. The command is `CMD ["sh", "-c", "exec <start script>"]`. Node 22 is fixed. No `USER`, `EXPOSE` or `HEALTHCHECK`.
+
+`.dockerignore` excludes `.git`, `**/node_modules`, each front's `dist` and the SQLite files (Node: `.git`,
+`**/node_modules` and `**/.next`), followed by the project's own `.dockerignore`, if any.
 
 ```console
 $ velyr-pack build -C ~/dev/autoscaler -target ./cmd/controller -t registry.example.com/controller:1.4.0 -push
+$ velyr-pack build -C ~/dev/dash -target apps/ui -build-arg NEXT_PUBLIC_API_URL=https://api.example.com -env PORT=4319 -t registry.example.com/ui:1.4.0
 ```
 
 ## version

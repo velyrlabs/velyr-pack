@@ -128,7 +128,7 @@ The same documentation is published at [velyr.dev/pack](https://velyr.dev/pack).
 | `velyr.toml` and `velyr-pack compose` | Used in production. The format can still change before 1.0. |
 | `velyr-php` builder | Used in production for Laravel Octane on FrankenPHP. |
 | `velyr-pack orbital` | Prints entries for an external autoscaler; the autoscaler is not part of this repository. |
-| `velyr-pack build` | Detects Go apps (with an embedded JS front) and builds them with BuildKit cache mounts. Other languages are not started; PHP keeps the `velyr-php` builder. |
+| `velyr-pack build` | Detects Go apps (with an embedded JS front) and pnpm Node apps (Next.js standalone or a `start` script) and builds them with BuildKit cache mounts. Other languages are not started; PHP keeps the `velyr-php` builder. |
 
 ## Development
 
