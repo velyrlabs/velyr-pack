@@ -110,7 +110,7 @@ The images are on `ghcr.io/velyrlabs`; see [velyr-php](docs/velyr-php.md) for th
 | [Getting started](docs/getting-started.md) | From a Laravel app to a running Swarm stack. |
 | [Concepts](docs/concepts.md) | Processes, environments, services, and how the image and the stack connect. |
 | [velyr.toml reference](docs/velyr-toml.md) | Every key, its default and how it is validated. |
-| [CLI reference](docs/cli.md) | `compose`, `orbital`, `launch`, `version`. |
+| [CLI reference](docs/cli.md) | `compose`, `orbital`, `launch`, `build`, `version`. |
 | [velyr-php builder](docs/velyr-php.md) | Images, PHP versions, extensions and what the buildpack does. |
 | [Runtime configuration](docs/configuration.md) | Environment variables, Swarm configs and secrets. |
 | [Rollout policy](docs/rollout.md) | What every generated service contains, and why. |
@@ -128,7 +128,7 @@ The same documentation is published at [velyr.dev/pack](https://velyr.dev/pack).
 | `velyr.toml` and `velyr-pack compose` | Used in production. The format can still change before 1.0. |
 | `velyr-php` builder | Used in production for Laravel Octane on FrankenPHP. |
 | `velyr-pack orbital` | Prints entries for an external autoscaler; the autoscaler is not part of this repository. |
-| Other languages | Not started. The CLI and manifest do not depend on PHP. |
+| `velyr-pack build` | Detects Go apps (with an embedded JS front) and builds them with BuildKit cache mounts. Other languages are not started; PHP keeps the `velyr-php` builder. |
 
 ## Development
 

@@ -4,6 +4,7 @@
 velyr-pack compose [-f velyr.toml] [-check] <env>
 velyr-pack orbital [-f velyr.toml] <env>
 velyr-pack launch  [-f velyr.toml]
+velyr-pack build   [-C dir] [-target ./cmd/x] [-name x] [-t image:tag]... [-ldflags "..."] [-no-front] [-push] [-print] [-platform linux/amd64]
 velyr-pack version
 ```
 
@@ -15,7 +16,7 @@ velyr-pack version
 Flags go **before** the environment name: `velyr-pack compose -check production`, not
 `velyr-pack compose production -check` (the second form prints the usage and exits 1).
 
-Every command except `version` loads and [validates](velyr-toml.md#validation) the whole manifest first, so an
+Every command except `build` and `version` loads and [validates](velyr-toml.md#validation) the whole manifest first, so an
 error in one environment fails commands for every environment.
 
 **Exit status.** `0` on success. `1` on any error, with one line on stderr: `velyr-pack: <reason>`. The
@@ -110,6 +111,50 @@ $ velyr-pack launch -f examples/laravel/velyr.toml
 
 The velyr builders run this at build time, so you only need it to see what an image will declare. A process is
 `default` when it is the only one with `health`. `launch` takes no environment: it only reads `[processes]`.
+
+## build
+
+```
+velyr-pack build [-C dir] [-target ./cmd/x] [-name x] [-t image:tag]... [-ldflags "..."] [-no-front] [-push] [-print] [-platform linux/amd64]
+```
+
+Detects a Go app, generates a multi-stage Dockerfile and builds it with `docker buildx build`. The Go build
+cache, the Go module cache and the JS package manager cache are BuildKit cache mounts, so they stay in the
+host BuildKit between builds and an incremental build takes seconds instead of the minutes a `pack build`
+spends restoring and exporting cache layers. `build` does not read `velyr.toml`.
+
+| Flag | Meaning |
+| ---- | ------- |
+| `-C <dir>` | Project directory. Default `.`. |
+| `-target <pkg>` | Package to build, like `./cmd/controller`. Default: the only `cmd/*` directory with Go files, else `.` when the root is `package main`. With several commands the error lists them. |
+| `-name <name>` | Binary and process name. Default: the base of the target (the module's last element for `.`). |
+| `-t <image:tag>` | Image tag. Repeatable; at least one is required unless `-print`. |
+| `-ldflags <flags>` | Passed to `go build -ldflags`. Default `-s -w`. |
+| `-no-front` | Skip the embedded JS front and create an empty `<dir>/dist/.keep` so `//go:embed all:dist` still compiles. |
+| `-push` | Push the image. Without it the image is loaded into the local Docker daemon. |
+| `-print` | Print the generated Dockerfile and `.dockerignore` to stdout and do not run Docker. |
+| `-platform <p>` | Target platform. The Go and JS stages run on the build host and cross-compile. |
+
+**Detection.**
+
+- `go.mod` at the root: Go. The base image is `golang:<major.minor>-bookworm`, from the `toolchain` line, else the
+  `go` line. The build is `CGO_ENABLED=0 go build -trimpath`.
+- A directory (the root or one level down) with a `package.json` that has a `build` script, whose `dist/` is
+  embedded by a `//go:embed` directive, is built first and its `dist/` copied in before `go build`. The package
+  manager comes from the lockfile: `bun.lock`/`bun.lockb` (bun), `pnpm-lock.yaml` (pnpm), `yarn.lock` (yarn),
+  `package-lock.json` (`npm ci`), none (`npm install`). Dependencies install with a frozen lockfile when there is one.
+- `composer.json` without `go.mod`: error, PHP apps build with the [velyr-php builder](velyr-php.md).
+
+**Image.** `gcr.io/distroless/static-debian12`, running as `1002:1000`. The binary is at `/app/<name>` (the
+`ENTRYPOINT`) and at `/cnb/process/<name>`, so Swarm healthchecks written for buildpack images
+(`/cnb/process/<name> healthcheck`) keep working.
+
+`.dockerignore` excludes `.git`, `**/node_modules`, each front's `dist` and the SQLite files, followed by the
+project's own `.dockerignore`, if any.
+
+```console
+$ velyr-pack build -C ~/dev/autoscaler -target ./cmd/controller -t registry.example.com/controller:1.4.0 -push
+```
 
 ## version
 

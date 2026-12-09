@@ -7,6 +7,8 @@ until 1.0, minor versions can break the manifest format.
 
 ### Added
 
+- `velyr-pack build`: detects a Go app (and a JS front embedded with `//go:embed`) and builds it with BuildKit cache
+  mounts into a distroless image that also exposes the binary at `/cnb/process/<name>`.
 - Documentation: getting started, concepts, runtime configuration, recipes, CI/CD, troubleshooting and releasing
   guides; the velyr.toml, CLI, rollout and velyr-php references now cover defaults, formats and generated output.
 
